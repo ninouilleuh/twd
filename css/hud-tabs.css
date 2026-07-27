@@ -1,0 +1,178 @@
+/* ===== TABS + FICHE PERSO (à ajouter à hud-layout-v3.css) ===== */
+
+/* ---------------------------------------------------------------
+   TABS
+   --------------------------------------------------------------- */
+.hud-tabs {
+  display: flex;
+  gap: 2px;
+  margin: -5px -5px 12px -5px;
+  padding: 0 5px 8px 5px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hud-tab {
+  flex: 1;
+  padding: 6px 4px;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-secondary);
+  text-align: center;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.25s ease;
+  user-select: none;
+}
+
+.hud-tab:hover {
+  color: var(--accent);
+}
+
+.hud-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  text-shadow: 0 0 8px var(--accent-glow, rgba(200,160,80,0.3));
+}
+
+/* Contenu des tabs */
+.hud-tab-content {
+  display: none;
+  animation: tabFadeIn 0.25s ease-out;
+}
+
+.hud-tab-content.active {
+  display: block;
+}
+
+@keyframes tabFadeIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------------------------------------------------------------
+   FICHE PERSONNAGE
+   --------------------------------------------------------------- */
+.char-sheet {
+  font-size: 0.85rem;
+}
+
+.char-section {
+  margin-bottom: 4px;
+}
+
+.char-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.char-field:last-child {
+  border-bottom: none;
+}
+
+.char-label {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.char-value {
+  color: var(--text-primary);
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+/* Compétences */
+.char-skill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.char-skill-name {
+  width: 85px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.char-skill-bar {
+  flex: 1;
+  height: 5px;
+  background: var(--bar-bg, rgba(255,255,255,0.06));
+  border-radius: 3px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.char-skill-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.char-skill-val {
+  width: 24px;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* Passé / Bio */
+.char-bio {
+  padding: 10px 12px;
+  background: rgba(0,0,0,0.2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  font-style: italic;
+  word-wrap: break-word;
+}
+
+/* Traits */
+.char-traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.char-trait {
+  padding: 4px 10px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.5px;
+  transition: all 0.3s;
+}
+
+.char-trait:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(255,255,255,0.06);
+}
+
+/* Responsive tabs */
+@media (max-width: 1024px) {
+  .hud-tabs {
+    margin: -5px -5px 12px -5px;
+  }
+  .hud-tab {
+    font-size: 0.75rem;
+    padding: 8px 6px;
+  }
+}

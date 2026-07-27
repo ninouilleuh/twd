@@ -1,0 +1,39 @@
+/* ===== TOOLTIP GLOBAL FIX — Pas coupé par overflow des tabs ===== */
+
+.inv-tooltip-global {
+  position: fixed;
+  z-index: 9999;
+  background: rgba(18, 14, 10, 0.96);
+  border: 1px solid var(--border, #444);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 0.78rem;
+  color: var(--text-secondary, #aaa);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  max-width: 280px;
+  min-width: 180px;
+  pointer-events: none;
+  display: none;
+  line-height: 1.55;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.inv-tooltip-global strong {
+  color: var(--accent, #c8a050);
+  font-weight: 600;
+}
+
+.inv-tooltip-global div {
+  margin-bottom: 3px;
+}
+
+/* Petite flèche optionnelle (désactivée par défaut, peut être activée) */
+.inv-tooltip-global::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 0;
+}

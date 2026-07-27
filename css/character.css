@@ -1,0 +1,60 @@
+/* ===== BODY SVG ===== */
+.body-svg-container {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+}
+.body-svg-container svg {
+  max-width: 120px;
+  height: auto;
+}
+.body-part {
+  transition: fill 0.5s ease, stroke 0.3s ease;
+}
+.body-part.healthy { fill: rgba(100,150,100,0.3); stroke: rgba(100,150,100,0.5); }
+.body-part.hurt { fill: rgba(200,150,50,0.4); stroke: rgba(200,150,50,0.7); }
+.body-part.injured { fill: rgba(200,80,50,0.5); stroke: rgba(200,80,50,0.8); }
+.body-part.critical { fill: rgba(180,30,30,0.6); stroke: rgba(180,30,30,0.9); animation: pulse-red 2s infinite; }
+.body-label {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.6rem;
+  fill: var(--text-secondary);
+  text-anchor: middle;
+}
+
+/* ===== MAP ===== */
+.map-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+.map-container svg {
+  width: 100%;
+  height: 100%;
+}
+.map-node {
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.map-node:hover { filter: brightness(1.3); }
+.map-node.active circle { stroke: var(--info); stroke-width: 3; fill: var(--info); }
+.map-node.past circle { fill: var(--safe); opacity: 0.6; }
+.map-node.future circle { fill: #555; opacity: 0.5; }
+.map-label {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 8px;
+  fill: var(--text-secondary);
+  text-anchor: middle;
+}
+.map-path {
+  stroke: #444;
+  stroke-width: 1.5;
+  fill: none;
+  opacity: 0.4;
+}
+.map-path.active { stroke: var(--info); opacity: 0.6; }
+
+/* ===== ACTION PANEL ===== */
+.action-panel { margin-bottom: 15px; }
+.parser-panel { margin-bottom: 15px; }
+.last-turn-panel { margin-top: 15px; }

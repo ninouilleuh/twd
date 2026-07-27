@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TWD: SURVIVE — RPG IA Canon</title>
+<!-- CSS Modules -->
+<link rel="stylesheet" href="css/core.css">
+<link rel="stylesheet" href="css/hud-layout.css">
+<link rel="stylesheet" href="css/atmosphere.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/character.css">
+<link rel="stylesheet" href="css/modal.css">
+<link rel="stylesheet" href="css/tooltip-fix.css">
+
+<!-- ===== TABS + FICHE PERSO + TOOLTIP (inline pour éviter les fichiers manquants) ===== -->
+<style>
+/* ----- TABS ----- */
+.hud-tabs {
+  display: flex;
+  gap: 2px;
+  margin: -5px -5px 12px -5px;
+  padding: 0 5px 8px 5px;
+  border-bottom: 1px solid var(--border);
+}
+.hud-tab {
+  flex: 1;
+  padding: 6px 4px;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-secondary);
+  text-align: center;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.25s ease;
+  user-select: none;
+}
+.hud-tab:hover { color: var(--accent); }
+.hud-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  text-shadow: 0 0 8px var(--accent-glow, rgba(200,160,80,0.3));
+}
+.hud-tab-content {
+  display: none;
+  animation: tabFadeIn 0.25s ease-out;
+}
+.hud-tab-content.active { display: block; }
+@keyframes tabFadeIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ----- FICHE PERSO ----- */
+.char-sheet { font-size: 0.85rem; }
+.char-section { margin-bottom: 4px; }
+.char-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.char-field:last-child { border-bottom: none; }
+.char-label {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.char-value {
+  color: var(--text-primary);
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.8rem;
+  text-align: right;
+}
+.char-skill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.char-skill-name {
+  width: 85px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+.char-skill-bar {
+  flex: 1;
+  height: 5px;
+  background: var(--bar-bg, rgba(255,255,255,0.06));
+  border-radius: 3px;
+  overflow: hidden;
+  min-width: 0;
+}
+.char-skill-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+.char-skill-val {
+  width: 24px;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  text-align: right;
+  flex-shrink: 0;
+}
+.char-bio {
+  padding: 10px 12px;
+  background: rgba(0,0,0,0.2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  font-style: italic;
+  word-wrap: break-word;
+}
+.char-traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.char-trait {
+  padding: 4px 10px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.5px;
+  transition: all 0.3s;
+}
+.char-trait:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(255,255,255,0.06);
+}
+
+/* ----- TOOLTIP GLOBAL ----- */
+.inv-tooltip-global {
+  position: fixed;
+  z-index: 9999;
+  background: rgba(18, 14, 10, 0.96);
+  border: 1px solid var(--border, #444);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 0.78rem;
+  color: var(--text-secondary, #aaa);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+  backdrop-filter: blur(10px);
+  max-width: 280px;
+  min-width: 180px;
+  pointer-events: none;
+  display: none;
+  line-height: 1.55;
+  word-wrap: break-word;
+}
+.inv-tooltip-global strong {
+  color: var(--accent, #c8a050);
+  font-weight: 600;
+}
+.inv-tooltip-global div { margin-bottom: 3px; }
+</style>
+<base target="_blank">
+</head>
+<body class="time-dusk">
+
+<!-- ==================== IMMERSIVE LAYERS ==================== -->
+<div class="bg-immersive" id="bgImmersive"></div>
+<div class="bg-overlay" id="bgOverlay"></div>
+<div class="atmosphere-layer" id="atmosphereLayer"></div>
+<div class="weather-layer" id="weatherLayer"></div>
+<div class="light-overlay" id="lightOverlay"></div>
+
+<!-- ==================== TOP HUD BAR ==================== -->
+<div class="hud-top-bar">
+  <div class="hud-top-left">
+    <div class="hud-badge day" id="dayBadge">JOUR 0</div>
+    <div class="hud-badge time" id="timeBadge"><span class="time-icon">🌅</span> 06:00</div>
+  </div>
+  <div class="hud-top-center">
+    <div class="hud-title">
+      <span class="hud-title-main">THE WALKING DEAD</span>
+      <span class="hud-title-sub">RPG CANON — SÉRIE TV</span>
+    </div>
+  </div>
+  <div class="hud-top-right">
+    <div class="hud-badge location" id="locBadge">📍 Hôpital du comté de King</div>
+    <div class="hud-badge canon" id="canonBadge">🎬 Canon: Rick est dans le coma. L'apocalypse vient de commencer.</div>
+  </div>
+</div>
+
+<!-- ==================== LEFT HUD PANEL: STATS ==================== -->
+<div class="hud-left-panel" id="hudLeftPanel">
+  <div class="hud-panel-title">❤️ ÉTAT DU SURVIVANT</div>
+
+  <div class="stat-row" id="row-sante">
+    <div class="stat-info">
+      <div class="stat-label">❤️ Santé <span class="status-icons" id="icon-sante"></span></div>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-sante" style="width:100%;background:var(--safe);"></div></div>
+    </div>
+    <div class="stat-value" id="val-sante">100/100</div>
+  </div>
+
+  <div class="stat-row" id="row-stamina">
+    <div class="stat-info">
+      <div class="stat-label">⚡ Endurance <span class="status-icons" id="icon-stamina"></span></div>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-stamina" style="width:100%;background:var(--safe);"></div></div>
+    </div>
+    <div class="stat-value" id="val-stamina">100/100</div>
+  </div>
+
+  <div class="stat-row" id="row-mental">
+    <div class="stat-info">
+      <div class="stat-label">🧠 Mental <span class="status-icons" id="icon-mental"></span></div>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-mental" style="width:100%;background:var(--safe);"></div></div>
+    </div>
+    <div class="stat-value" id="val-mental">100/100</div>
+  </div>
+
+  <div class="stat-row" id="row-faim">
+    <div class="stat-info">
+      <div class="stat-label">🍖 Faim <span class="status-icons" id="icon-faim"></span></div>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-faim" style="width:50%;background:var(--caution);"></div></div>
+    </div>
+    <div class="stat-value" id="val-faim">50/100</div>
+  </div>
+
+  <div class="stat-row" id="row-soif">
+    <div class="stat-info">
+      <div class="stat-label">💧 Soif <span class="status-icons" id="icon-soif"></span></div>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-soif" style="width:50%;background:var(--caution);"></div></div>
+    </div>
+    <div class="stat-value" id="val-soif">50/100</div>
+  </div>
+
+  <div class="stat-row" id="row-bruit">
+    <div class="stat-info">
+      <div class="stat-label">🔊 Bruit <span class="status-icons" id="icon-bruit"></span></div>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-bruit" style="width:10%;background:var(--safe);"></div></div>
+    </div>
+    <div class="stat-value" id="val-bruit">10/100</div>
+  </div>
+</div>
+
+<!-- ==================== RIGHT HUD PANEL: TABS ==================== -->
+<div class="hud-right-panel" id="hudRightPanel">
+  <!-- Tabs -->
+  <div class="hud-tabs">
+    <div class="hud-tab active" data-tab="tab-body">Corps</div>
+    <div class="hud-tab" data-tab="tab-inventory">Inventaire</div>
+    <div class="hud-tab" data-tab="tab-character">Profil</div>
+  </div>
+
+  <!-- Tab: Corps -->
+  <div id="tab-body" class="hud-tab-content active">
+    <div id="bodyDisplay"></div>
+    <div class="weight-section">
+      <div class="flex-between"><span class="label">Poids corporel:</span><span id="bodyWeightDisplay">75kg</span></div>
+      <div class="flex-between"><span class="label">Charge:</span><span id="weightDisplay" style="font-size:1.1rem;color:var(--safe);">0.0 kg</span></div>
+      <div class="stat-bar-bg" style="height:8px;margin:5px 0;"><div class="stat-bar-fill" id="weightBar" style="width:0%;background:var(--safe);"></div></div>
+      <div class="flex-between" style="font-size:0.7rem;color:#888;"><span>Max: <span id="capacityDisplay">25</span>kg</span><span id="encumbranceText" style="color:var(--safe);">Léger</span></div>
+      <div class="encumbrance-box ok" id="encumbranceBox">
+        <strong id="encumbranceTitle">✓ Charge normale</strong>
+        <div id="encumbranceDesc" style="margin-top:4px;font-size:0.75rem;">Aucun malus.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Inventaire -->
+  <div id="tab-inventory" class="hud-tab-content">
+    <div class="inv-tags" id="inventoryDisplay"></div>
+    <div class="quick-info" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+      <div class="flex-between"><span class="label">Munitions:</span><span id="ammoDisplay" style="color:var(--caution);">0</span></div>
+      <div class="flex-between"><span class="label">Groupe:</span><span id="groupDisplay" style="color:var(--safe);">Seul</span></div>
+    </div>
+  </div>
+
+  <!-- Tab: Profil -->
+  <div id="tab-character" class="hud-tab-content">
+    <div id="characterSheet"></div>
+  </div>
+</div>
+
+<!-- ==================== BOTTOM HUD: MINI-MAP & LOCATION ==================== -->
+<div class="hud-bottom-left" id="hudBottomLeft">
+  <div class="hud-panel-title">🗺️ CARTE</div>
+  <div id="miniMap"></div>
+</div>
+
+<div class="hud-bottom-center" id="hudBottomCenter">
+  <div class="location-display" id="locationName">Inconnu</div>
+  <div class="location-meta" id="locationMeta">Aucune donnée</div>
+  <div class="weather-display" id="weatherDisplay">Météo: Inconnue</div>
+  <div class="location-details">
+    <div class="flex-between"><span class="label">Danger :</span><span id="dangerLevel" style="color:var(--safe);">Faible</span></div>
+    <div class="flex-between"><span class="label">Visibilité :</span><span id="visibilityLevel">Normale</span></div>
+    <div class="flex-between"><span class="label">Abri :</span><span id="shelterLevel" style="color:var(--caution);">Aucun</span></div>
+    <div class="flex-between"><span class="label">Saison :</span><span id="seasonDisplay">Été</span></div>
+  </div>
+</div>
+
+<!-- ==================== CENTER: CANON BANNER ==================== -->
+<div class="canon-event-banner" id="canonBanner">
+  <strong>🎬 ÉVÉNEMENT CANON EN COURS</strong><br>
+  <span id="canonBannerText">Chargement...</span>
+</div>
+
+<!-- ==================== MAIN CONTENT AREA ==================== -->
+<div class="container" id="mainContainer">
+
+  <!-- ===== CHARACTER CREATION ===== -->
+  <div id="charCreation" class="panel blood" style="margin-bottom: 20px;">
+    <div class="panel-title">⚠️ Création du Survivant</div>
+
+    <!-- Step 1: Basic Info -->
+    <div id="creationStep1">
+      <div class="game-grid three-col">
+        <div class="input-group"><label>Nom</label><input type="text" id="charName" placeholder="Daryl, Carol, Glenn..."></div>
+        <div class="input-group"><label>Métier d'avant</label><input type="text" id="charJob" placeholder="Shérif, militaire, livreur..."></div>
+        <div class="input-group"><label>Trait principal</label><input type="text" id="charTrait" placeholder="Leader, discret, brutal..."></div>
+      </div>
+      <div class="game-grid three-col">
+        <div class="input-group"><label>Âge</label><input type="number" id="charAge" placeholder="35" min="10" max="80"></div>
+        <div class="input-group"><label>Taille (cm)</label><input type="number" id="charHeight" placeholder="175" min="120" max="220"></div>
+        <div class="input-group"><label>Poids (kg)</label><input type="number" id="charWeight" placeholder="75" min="40" max="150"></div>
+      </div>
+
+      <!-- NOUVEAU: Passé / Histoire -->
+      <div class="input-group">
+        <label>Passé / Histoire du personnage</label>
+        <textarea id="charBackstory" rows="3" placeholder="Décris brièvement le passé de ton personnage. D'où vient-il ? Qu'a-t-il vécu avant l'apocalypse ? Ses forces et faiblesses naturelles ? L'IA déduira ses compétences de ce texte."></textarea>
+        <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:6px;">
+          Exemples: "Ancien marine, 2 tours en Afghanistan, divorce difficile, ne supporte pas le froid" ou "Prof de gym au lycée du coin, jamais sorti de l'état, peur des araignées"
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>Équipement de départ (liste simple, l'IA détaillera tout)</label>
+        <input type="text" id="charGear" placeholder="Revolver, sac à dos, gourde, conserve de haricots, couteau militaire">
+        <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:6px;">
+          Exemple: "couteau militaire, sac à dos, gourde, conserve, lampe torche" — l'IA générera marque, couleur, état, péremption...
+        </div>
+      </div>
+
+      <div class="game-grid three-col">
+        <div class="input-group">
+          <label>Point de départ canon</label>
+          <select id="startScenario" onchange="updateStartInfo()">
+            <option value="hospital">J0 — Hôpital (coma de Rick)</option>
+            <option value="camp">J14 — Camp de la carrière</option>
+            <option value="cdc">J30 — CDC Atlanta</option>
+            <option value="farm">J60 — Ferme Greene</option>
+            <option value="prison">J90 — Prison</option>
+            <option value="woodbury">J120 — Woodbury</option>
+            <option value="road">J150 — Sur la route</option>
+            <option value="terminus">J180 — Terminus</option>
+            <option value="alexandria">J210 — Alexandria</option>
+            <option value="sanctuary">J240 — Sanctuary (Negan)</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Heure de départ</label>
+          <select id="startHour">
+            <option value="0">00:00 Minuit</option>
+            <option value="6" selected>06:00 Aube</option>
+            <option value="8">08:00 Matin</option>
+            <option value="12">12:00 Midi</option>
+            <option value="15">15:00 Après-midi</option>
+            <option value="18">18:00 Soir</option>
+            <option value="20">20:00 Crépuscule</option>
+            <option value="22">22:00 Nuit</option>
+          </select>
+        </div>
+        <div class="input-group"></div>
+      </div>
+
+      <div class="timeline-box" id="startTimelineInfo">
+        <strong>📅 J0 — Le Début</strong><br>
+        Rick Grimes est dans le coma. Les premiers morts se relèvent. Shane et Lori fuient avec Carl. L'armée tente de contenir l'épidémie.
+      </div>
+      <button class="btn" onclick="generateCharPrompt()" style="width:100%;margin-top:10px;">🤖 Générer les détails avec l'IA</button>
+    </div>
+
+    <!-- Step 2: AI Response Parser -->
+    <div id="creationStep2" style="display:none;">
+      <div class="panel-title" style="margin-top:15px;">📋 Prompt pour l'IA (copie et envoie)</div>
+      <div class="prompt-display" id="charPromptDisplay" style="max-height:400px;"></div>
+      <button class="btn" onclick="copyCharPrompt()" style="margin:10px 0;width:100%;">📋 Copier le prompt</button>
+
+      <div class="panel-title">🤖 Colle la réponse de l'IA ici</div>
+      <div class="input-group"><textarea id="charAIResponse" rows="8" placeholder="Colle la réponse de l'IA avec les sections [PERSONNAGE], [COMPETENCES], [EQUIPEMENT], [CORPS]..."></textarea></div>
+      <button class="btn blood" onclick="parseCharAIResponse()" style="width:100%;">⚡ Valider le personnage</button>
+      <button class="btn small" onclick="backToStep1()" style="margin-top:8px;">← Retour</button>
+    </div>
+
+    <!-- Step 3: Preview -->
+    <div id="creationStep3" style="display:none;">
+      <div class="panel-title">👤 Fiche du Survivant</div>
+      <div id="charPreview" style="margin-bottom:15px;"></div>
+      <div class="game-grid two-col">
+        <div id="charBodyPreview"></div>
+        <div id="charInventoryPreview"></div>
+      </div>
+      <button class="btn blood" onclick="finalizeCharacter()" style="width:100%;margin-top:15px;">▶ Entrer dans l'apocalypse</button>
+      <button class="btn small" onclick="backToStep2()" style="margin-top:8px;">← Modifier</button>
+    </div>
+  </div>
+
+  <!-- ===== MAIN GAME ===== -->
+  <div id="gameArea" style="display:none;">
+
+    <!-- Action Panel -->
+    <div class="panel caution action-panel">
+      <div class="panel-title">✏️ Ton Action</div>
+      <div class="input-group"><textarea id="playerAction" rows="3" placeholder="Décris ce que tu fais... L'IA intégrera ton action à la timeline canon de la série."></textarea></div>
+      <div class="flex-between">
+        <button class="btn" onclick="generatePrompt()">📋 Générer le Prompt IA</button>
+        <div>
+          <button class="btn small" onclick="showTimeline()">🎬 Timeline</button>
+          <button class="btn small" onclick="showHistory()">📜 Journal</button>
+          <button class="btn small" onclick="saveGame()">💾 Sauver</button>
+          <button class="btn small" onclick="loadGame()">📂 Charger</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Parser Panel -->
+    <div class="panel parser-panel" id="parserPanel">
+      <div class="panel-title">🤖 Colle la réponse de l'IA</div>
+      <div class="input-group"><textarea id="aiResponse" rows="6" placeholder="Colle ici la réponse complète de l'IA. Parser: [STATS], [HEURE], [LIEU], [LOOT], [EFFETS], [MÉTÉO], [CORPS], [PERSONNAGE]..."></textarea></div>
+      <button class="btn blood" onclick="parseAIResponse()" style="width:100%;">⚡ Parser & Mettre à jour</button>
+    </div>
+
+    <!-- Last Turn -->
+    <div class="panel last-turn-panel" id="lastTurnPanel">
+      <div class="panel-title">📰 Résumé du dernier tour</div>
+      <div id="lastTurnContent" style="color:var(--text-secondary);font-style:italic;">Aucun tour joué. Crée ton personnage pour commencer.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ==================== MODALS ==================== -->
+<div class="modal-overlay" id="promptModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span style="font-family:'Creepster';font-size:1.5rem;color:var(--blood-light);">Prompt Système Canon</span>
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-bottom:10px;color:var(--text-secondary);font-size:0.85rem;">Copie ce texte et envoie-le à ton IA (ChatGPT, Claude, Gemini...).</p>
+      <div class="prompt-display" id="promptDisplay"></div>
+      <button class="btn blood" onclick="copyPrompt()" style="margin-top:15px;width:100%;">📋 Copier</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="timelineModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span style="font-family:'Creepster';font-size:1.5rem;color:var(--info);">🎬 Timeline Canon TWD</span>
+      <button class="close-btn" onclick="closeTimeline()">&times;</button>
+    </div>
+    <div class="modal-body" id="timelineContent"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="historyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span style="font-family:'Creepster';font-size:1.5rem;color:var(--blood-light);">Journal de Bord</span>
+      <button class="close-btn" onclick="closeHistory()">&times;</button>
+    </div>
+    <div class="modal-body" id="historyContent"></div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" style="display:none" accept=".json" onchange="handleFileLoad(event)">
+
+<!-- ==================== JS MODULES ==================== -->
+<script src="js/config.js"></script>
+<script src="js/utils/helpers.js"></script>
+<script src="js/utils/loot.js"></script>
+<script src="js/state.js"></script>
+<script src="js/hud/hud-core.js"></script>
+<script src="js/hud/hud-stats.js"></script>
+<script src="js/hud/hud-body.js"></script>
+<script src="js/hud/hud-inventory.js"></script>
+<script src="js/hud/hud-map.js"></script>
+<script src="js/hud/hud-time.js"></script>
+<script src="js/hud/hud-atmosphere.js"></script>
+<script src="js/hud/hud-character.js"></script>
+<script src="js/game/character.js"></script>
+<script src="js/game/parser.js"></script>
+<script src="js/game/prompt.js"></script>
+<script src="js/game/timeline.js"></script>
+<script src="js/game/history.js"></script>
+<script src="js/main.js"></script>
+
+</body>
+</html>
